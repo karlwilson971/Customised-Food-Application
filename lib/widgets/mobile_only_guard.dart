@@ -18,7 +18,6 @@ class MobileOnlyGuard extends StatelessWidget {
   final bool bypassForTesting;
 
   static bool get isSupportedMobilePlatform {
-    if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }

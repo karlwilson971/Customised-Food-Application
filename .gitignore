@@ -13,9 +13,6 @@ coverage/
 .idea/
 .DS_Store
 
-# Temporary local browser preview folder (keep repository Android & iOS mobile-only)
-web/
-
 # Android / iOS generated files
 android/app/debug
 android/app/profile
