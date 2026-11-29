@@ -32,7 +32,7 @@ class _MacroPrepAppState extends State<MacroPrepApp> {
   void initState() {
     super.initState();
     _ownsStore = widget.store == null;
-    _store = widget.store ?? MealPrepStore();
+    _store = widget.store ?? MealPrepStore(autoSignInDemo: false);
     if (widget.enableHydration) {
       _store.hydrate();
     }

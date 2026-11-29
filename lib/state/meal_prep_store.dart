@@ -256,6 +256,13 @@ class MealPrepStore extends ChangeNotifier {
         role: AppRole.customer,
         deliveryAddress: _customerAddress,
       );
+    } else if (role == AppRole.operations) {
+      _currentUser = UserAccount(
+        id: nextId('usr'),
+        name: name.trim().isEmpty ? 'MacroPrep Ops Lead' : name.trim(),
+        email: email.trim(),
+        role: AppRole.operations,
+      );
     } else {
       final resolvedKitchenId = kitchenId ?? _activeKitchenId;
       _activeKitchenId = resolvedKitchenId;

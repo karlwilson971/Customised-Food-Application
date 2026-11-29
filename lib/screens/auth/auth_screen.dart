@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/meal_prep_store.dart';
 import '../../theme/app_theme.dart';
 
-/// Role-based Customer & Cloud Kitchen Sign-In / Registration screen.
+/// Mobile Home & Login Page where users choose to log in as a Customer or a Kitchen.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -15,6 +15,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   AppRole _selectedRole = AppRole.customer;
   bool _isSignUp = false;
+  bool _obscurePassword = true;
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -41,9 +42,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ? _nameController.text.trim()
         : (_selectedRole == AppRole.customer
             ? _emailController.text.split('@').first
-            : kitchens
-                .firstWhere((k) => k.id == chosenKitchenId)
-                .name);
+            : kitchens.firstWhere((k) => k.id == chosenKitchenId).name);
 
     store.signIn(
       email: _emailController.text,
@@ -63,13 +62,19 @@ class _AuthScreenState extends State<AuthScreen> {
         role: AppRole.customer,
         deliveryAddress: '742 Evergreen Terrace, Apt 4B',
       );
-    } else {
+    } else if (role == AppRole.cloudKitchen) {
       final kitchen = store.kitchens.first;
       store.signIn(
         email: 'ops@greenflamekitchen.com',
         name: kitchen.name,
         role: AppRole.cloudKitchen,
         kitchenId: kitchen.id,
+      );
+    } else {
+      store.signIn(
+        email: 'ai-ops@macroprep.app',
+        name: 'MacroPrep Ops Lead',
+        role: AppRole.operations,
       );
     }
   }
@@ -79,144 +84,187 @@ class _AuthScreenState extends State<AuthScreen> {
     final store = MealPrepScope.of(context);
     final kitchens = store.kitchens;
     final kitchenId = _selectedKitchenId ?? kitchens.first.id;
+    final isCustomer = _selectedRole == AppRole.customer;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
           children: [
-            const Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(
-                    Icons.local_fire_department_rounded,
-                    color: Colors.white,
-                  ),
+            // Branded Home Hero
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        'MacroPrep',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimary,
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.restaurant_menu_rounded,
+                          color: Colors.white,
+                          size: 24,
                         ),
                       ),
-                      Text(
-                        'Custom meal prep & cloud kitchen network',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'MacroPrep',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            Text(
+                              'Custom Meal Middle-Agent',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFCCFBF1),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Custom meals, cooked to your exact macros.',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Choose whether you are ordering as a Customer or fulfilling orders as a partner Kitchen.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFFE6FFFA),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // Role Selector Cards
+            const Text(
+              'Continue as',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _RoleChoiceCard(
+                    title: 'Customer',
+                    subtitle: 'Build meals, condiments & macros',
+                    icon: Icons.person_rounded,
+                    selected: isCustomer,
+                    onTap: () =>
+                        setState(() => _selectedRole = AppRole.customer),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _RoleChoiceCard(
+                    title: 'Kitchen',
+                    subtitle: 'Review, quote or suggest swaps',
+                    icon: Icons.soup_kitchen_rounded,
+                    selected: !isCustomer,
+                    onTap: () =>
+                        setState(() => _selectedRole = AppRole.cloudKitchen),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 16),
+
+            // Sign In / Create Account Card
             SurfaceCard(
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _isSignUp ? 'Create Account' : 'Sign In',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SegmentedButton<AppRole>(
-                      segments: const [
-                        ButtonSegment(
-                          value: AppRole.customer,
-                          label: Text('Customer'),
-                          icon: Icon(Icons.person_outline_rounded, size: 17),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _isSignUp
+                                ? 'Create ${isCustomer ? 'Customer' : 'Kitchen'} Account'
+                                : '${isCustomer ? 'Customer' : 'Kitchen'} Sign In',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                         ),
-                        ButtonSegment(
-                          value: AppRole.cloudKitchen,
-                          label: Text('Cloud Kitchen'),
-                          icon: Icon(Icons.soup_kitchen_outlined, size: 17),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isCustomer
+                                ? AppColors.acceptedBg
+                                : AppColors.pendingBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            isCustomer ? 'Customer' : 'Partner Kitchen',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: isCustomer
+                                  ? AppColors.primary
+                                  : AppColors.pending,
+                            ),
+                          ),
                         ),
                       ],
-                      selected: {_selectedRole},
-                      onSelectionChanged: (values) =>
-                          setState(() => _selectedRole = values.first),
                     ),
                     const SizedBox(height: 14),
-                    if (_isSignUp || _selectedRole == AppRole.customer) ...[
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: _selectedRole == AppRole.customer
-                              ? 'Full Name'
-                              : 'Operator / Chef Name',
-                        ),
-                        validator: (v) {
-                          if (_isSignUp &&
-                              (v == null || v.trim().isEmpty)) {
-                            return 'Enter your name';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        hintText: 'you@example.com',
-                      ),
-                      validator: (v) {
-                        if (v == null || !v.contains('@')) {
-                          return 'Enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password'),
-                      validator: (v) {
-                        if (v == null || v.length < 6) {
-                          return 'At least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    if (_selectedRole == AppRole.customer && _isSignUp) ...[
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _addressController,
-                        decoration: const InputDecoration(
-                          labelText: 'Delivery Address',
-                          hintText: 'Street, Apt, Neighborhood',
-                        ),
-                      ),
-                    ],
-                    if (_selectedRole == AppRole.cloudKitchen) ...[
-                      const SizedBox(height: 12),
+                    if (!isCustomer) ...[
                       DropdownButtonFormField<String>(
                         initialValue: kitchenId,
                         isExpanded: true,
                         decoration: const InputDecoration(
-                          labelText: 'Partner Cloud Kitchen',
+                          labelText: 'Select Kitchen / Restaurant',
+                          prefixIcon: Icon(Icons.storefront_rounded, size: 20),
                         ),
                         items: kitchens
                             .map(
@@ -232,6 +280,81 @@ class _AuthScreenState extends State<AuthScreen> {
                         onChanged: (v) =>
                             setState(() => _selectedKitchenId = v),
                       ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (_isSignUp) ...[
+                      TextFormField(
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: isCustomer
+                              ? 'Full Name'
+                              : 'Chef / Manager Name',
+                          prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+                        ),
+                        validator: (v) {
+                          if (_isSignUp && (v == null || v.trim().isEmpty)) {
+                            return 'Enter your name';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Email Address',
+                        hintText: isCustomer
+                            ? 'you@example.com'
+                            : 'orders@yourkitchen.com',
+                        prefixIcon: const Icon(Icons.email_outlined, size: 20),
+                      ),
+                      validator: (v) {
+                        if (v == null || !v.contains('@')) {
+                          return 'Enter a valid email';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.length < 6) {
+                          return 'At least 6 characters';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (isCustomer && _isSignUp) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _addressController,
+                        decoration: const InputDecoration(
+                          labelText: 'Delivery Address',
+                          hintText: 'Street, Apt, Neighborhood',
+                          prefixIcon:
+                              Icon(Icons.location_on_outlined, size: 20),
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 18),
                     SizedBox(
@@ -240,12 +363,12 @@ class _AuthScreenState extends State<AuthScreen> {
                         onPressed: _submitAuth,
                         child: Text(
                           _isSignUp
-                              ? 'Create ${_selectedRole.label} Account'
-                              : 'Sign In as ${_selectedRole.label}',
+                              ? 'Create ${isCustomer ? 'Customer' : 'Kitchen'} Account'
+                              : 'Sign In as ${isCustomer ? 'Customer' : 'Kitchen'}',
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Center(
                       child: TextButton(
                         onPressed: () => setState(() => _isSignUp = !_isSignUp),
@@ -260,10 +383,12 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+
+            // One-tap instant demo login for both roles
             const Center(
               child: Text(
-                'Quick Demo Access',
+                'Quick 1-Tap Demo Access',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -290,6 +415,100 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => _quickDemoSignIn(AppRole.operations),
+                icon: const Icon(Icons.smart_toy_outlined, size: 16),
+                label: const Text(
+                  'AI Operations Admin Login',
+                  style: TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleChoiceCard extends StatelessWidget {
+  const _RoleChoiceCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF0FDFA) : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primary : AppColors.canvas,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 19,
+                    color: selected ? Colors.white : AppColors.textSecondary,
+                  ),
+                ),
+                const Spacer(),
+                Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 19,
+                  color: selected ? AppColors.primary : AppColors.textMuted,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: selected ? AppColors.primaryDark : AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.textSecondary,
+                height: 1.3,
+              ),
             ),
           ],
         ),

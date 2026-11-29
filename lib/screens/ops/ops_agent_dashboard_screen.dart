@@ -261,6 +261,12 @@ class _OpsAgentDashboardScreenState extends State<OpsAgentDashboardScreen> {
                   : null,
             ),
           ),
+          IconButton(
+            tooltip: 'Sign Out',
+            visualDensity: VisualDensity.compact,
+            onPressed: store.signOut,
+            icon: const Icon(Icons.logout_rounded, size: 20),
+          ),
           const Padding(
             padding: EdgeInsets.only(right: 10),
             child: Center(child: RoleSwitcherBar()),

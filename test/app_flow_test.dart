@@ -255,6 +255,41 @@ void main() {
     },
   );
 
+  testWidgets(
+    'App launches on Home Login Page and supports Customer & Kitchen sign-in',
+    (WidgetTester tester) async {
+      _useMobilePhoneViewport(tester);
+      await tester.pumpWidget(
+        const MacroPrepApp(
+          bypassMobileGuardForTest: true,
+          enableHydration: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue as'), findsOneWidget);
+      expect(find.text('Customer Sign In'), findsOneWidget);
+
+      // Switch role card to Kitchen
+      await tester.tap(find.text('Kitchen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kitchen Sign In'), findsOneWidget);
+
+      // Log in as Demo Kitchen
+      await tester.scrollUntilVisible(
+        find.text('Demo Kitchen'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Demo Kitchen'));
+      await tester.pumpAndSettle();
+
+      // Should land in Kitchen dashboard
+      expect(find.text('Requests'), findsOneWidget);
+      expect(find.text('Pipeline'), findsOneWidget);
+    },
+  );
+
   testWidgets('Auth screen lets users sign in via Demo Customer', (
     WidgetTester tester,
   ) async {
@@ -272,7 +307,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Customer Sign In'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Demo Customer'),
       200,
