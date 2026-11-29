@@ -77,7 +77,7 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
   @override
   void initState() {
     super.initState();
-    final suggestedPrice = (widget.request.mealCount * 14.50).toStringAsFixed(2);
+    final suggestedPrice = (widget.request.mealCount * 55.00).toStringAsFixed(2);
     final suggestedMins = (35 + widget.request.mealCount * 8).toString();
     _priceController = TextEditingController(text: suggestedPrice);
     _prepMinsController = TextEditingController(text: suggestedMins);
@@ -172,8 +172,8 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Total Price Quote (\$)',
-                        prefixText: '\$ ',
+                        labelText: 'Total Price Quote (AED)',
+                        prefixText: 'AED ',
                       ),
                       validator: (v) {
                         final parsed = double.tryParse((v ?? '').trim());
@@ -273,7 +273,7 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
         .map((m) => m.copyWith(items: List<FoodItem>.from(m.items)))
         .toList();
     _priceController = TextEditingController(
-      text: (widget.request.mealCount * 13.75).toStringAsFixed(2),
+      text: (widget.request.mealCount * 50.00).toStringAsFixed(2),
     );
     _prepMinsController = TextEditingController(
       text: (35 + widget.request.mealCount * 7).toString(),
@@ -432,8 +432,8 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Offer Price (\$)',
-                        prefixText: '\$ ',
+                        labelText: 'Offer Price (AED)',
+                        prefixText: 'AED ',
                       ),
                       validator: (v) {
                         final parsed = double.tryParse((v ?? '').trim());

@@ -249,7 +249,7 @@ class OpsAgentSuite {
             title:
                 '${req.activeQuotes.length} Quotes Ready for "${req.title}"',
             detail:
-                'Best quote is \$${lowestQuote.toStringAsFixed(2)} for ${req.mealCount} boxes. Remind ${req.customerName} to lock in their delivery slot.',
+                'Best quote is AED ${lowestQuote.toStringAsFixed(2)} for ${req.mealCount} boxes. Remind ${req.customerName} to lock in their delivery slot.',
             recommendedAction: 'Nudge Customer to Checkout',
             actionType: AgentActionType.nudgeCustomerCheckout,
             requestId: req.id,
@@ -423,9 +423,9 @@ class OpsAgentSuite {
     final m = report.metrics;
 
     if (q.contains('revenue') || q.contains('gmv') || q.contains('money')) {
-      return 'Live GMV is \$${m.totalGmv.toStringAsFixed(2)} across ${m.paidOrdersCount} paid order(s), '
-          'generating \$${m.platformFeeRevenue.toStringAsFixed(2)} in 5% middle-agent platform fees '
-          '(avg order value: \$${m.averageOrderValue.toStringAsFixed(2)}).';
+      return 'Live GMV is AED ${m.totalGmv.toStringAsFixed(2)} across ${m.paidOrdersCount} paid order(s), '
+          'generating AED ${m.platformFeeRevenue.toStringAsFixed(2)} in 5% middle-agent platform fees '
+          '(avg order value: AED ${m.averageOrderValue.toStringAsFixed(2)}).';
     }
     if (q.contains('decline') || q.contains('reject') || q.contains('why')) {
       if (m.declineReasonCounts.isEmpty) {
@@ -452,7 +452,7 @@ class OpsAgentSuite {
       final leader = m.kitchenScorecards.first;
       return 'Top partner kitchen: ${leader.kitchen.name} (★ ${leader.kitchen.rating.toStringAsFixed(1)}) '
           'with ${leader.quotesSent} quote(s), ${leader.ordersWon} confirmed order(s), '
-          'and \$${leader.revenueGenerated.toStringAsFixed(2)} booked.';
+          'and AED ${leader.revenueGenerated.toStringAsFixed(2)} booked.';
     }
     if (q.contains('sla') || q.contains('pending') || q.contains('delay')) {
       return '${m.awaitingQuotesCount} request(s) are currently awaiting their first kitchen quote, '
@@ -462,7 +462,7 @@ class OpsAgentSuite {
 
     return 'Ops Briefing: ${m.totalRequests} total meal plans (${m.totalBoxesOrdered} boxes), '
         '${(m.quoteCoverageRate * 100).round()}% quote coverage, '
-        '\$${m.totalGmv.toStringAsFixed(2)} paid GMV (\$${m.platformFeeRevenue.toStringAsFixed(2)} platform fees), '
+        'AED ${m.totalGmv.toStringAsFixed(2)} paid GMV (AED ${m.platformFeeRevenue.toStringAsFixed(2)} platform fees), '
         '${report.attentionCount} agent alert(s) needing attention, and ${events.length} logged telemetry events.';
   }
 }

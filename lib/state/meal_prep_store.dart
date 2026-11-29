@@ -732,7 +732,7 @@ class MealPrepStore extends ChangeNotifier {
     _recordEvent(
       type: AnalyticsEventType.offerPaid,
       summary:
-          '${current.customerName} paid \$${receipt.totalPaid.toStringAsFixed(2)} for "${current.title}" (${selectedOffer.kitchenName})',
+          '${current.customerName} paid AED ${receipt.totalPaid.toStringAsFixed(2)} for "${current.title}" (${selectedOffer.kitchenName})',
       requestId: requestId,
       kitchenId: selectedOffer.kitchenId,
       amount: receipt.totalPaid,
@@ -788,13 +788,13 @@ class MealPrepStore extends ChangeNotifier {
       recipientRole: AppRole.customer,
       title: 'New Quote from ${kitchen.name}',
       body:
-          '\$${quotedPrice.toStringAsFixed(2)} • ${estimatedPrepMinutes}m prep for "${current.title}". Tap to review & checkout.',
+          'AED ${quotedPrice.toStringAsFixed(2)} • ${estimatedPrepMinutes}m prep for "${current.title}". Tap to review & checkout.',
       requestId: requestId,
     );
     _recordEvent(
       type: AnalyticsEventType.quoteSent,
       summary:
-          '${kitchen.name} quoted \$${quotedPrice.toStringAsFixed(2)} for "${current.title}"',
+          '${kitchen.name} quoted AED ${quotedPrice.toStringAsFixed(2)} for "${current.title}"',
       requestId: requestId,
       kitchenId: kitchen.id,
       amount: quotedPrice,
@@ -865,13 +865,13 @@ class MealPrepStore extends ChangeNotifier {
       recipientRole: AppRole.customer,
       title: 'Counter-Offer from ${kitchen.name}',
       body:
-          'Proposed portion adjustment at \$${quotedPrice.toStringAsFixed(2)} for "${current.title}".',
+          'Proposed portion adjustment at AED ${quotedPrice.toStringAsFixed(2)} for "${current.title}".',
       requestId: requestId,
     );
     _recordEvent(
       type: AnalyticsEventType.counterOfferSent,
       summary:
-          '${kitchen.name} sent counter-offer (\$${quotedPrice.toStringAsFixed(2)}) for "${current.title}"',
+          '${kitchen.name} sent counter-offer (AED ${quotedPrice.toStringAsFixed(2)}) for "${current.title}"',
       requestId: requestId,
       kitchenId: kitchen.id,
       amount: quotedPrice,
@@ -1119,20 +1119,20 @@ class MealPrepStore extends ChangeNotifier {
         type: AnalyticsEventType.counterOfferSent,
         timestamp: now.subtract(const Duration(minutes: 12)),
         summary:
-            'MacroForge Prep Co. sent counter-offer (\$69.50) for "Weekday Lean Cut 2-Meal Plan"',
+            'MacroForge Prep Co. sent counter-offer (AED 255.00) for "Weekday Lean Cut 2-Meal Plan"',
         requestId: 'req_1',
         kitchenId: 'kitchen_macroforge',
-        amount: 69.50,
+        amount: 255.00,
       ),
       AnalyticsEvent(
         id: 'evt_2',
         type: AnalyticsEventType.quoteSent,
         timestamp: now.subtract(const Duration(minutes: 18)),
         summary:
-            'GreenFlame Cloud Kitchen quoted \$74.50 for "Weekday Lean Cut 2-Meal Plan"',
+            'GreenFlame Cloud Kitchen quoted AED 275.00 for "Weekday Lean Cut 2-Meal Plan"',
         requestId: 'req_1',
         kitchenId: 'kitchen_greenflame',
-        amount: 74.50,
+        amount: 275.00,
       ),
       AnalyticsEvent(
         id: 'evt_3',
@@ -1155,10 +1155,10 @@ class MealPrepStore extends ChangeNotifier {
         type: AnalyticsEventType.offerPaid,
         timestamp: now.subtract(const Duration(hours: 3, minutes: 30)),
         summary:
-            'Alex Rivera paid \$98.68 for "High-Carb Runner Recovery Bowls" (GreenFlame Cloud Kitchen)',
+            'Alex Rivera paid AED 363.83 for "High-Carb Runner Recovery Bowls" (GreenFlame Cloud Kitchen)',
         requestId: 'req_3',
         kitchenId: 'kitchen_greenflame',
-        amount: 98.68,
+        amount: 363.83,
       ),
       AnalyticsEvent(
         id: 'evt_6',
@@ -1390,9 +1390,9 @@ class MealPrepStore extends ChangeNotifier {
             senderName: 'MacroForge Prep Co.',
             timestamp: now.subtract(const Duration(seconds: 20)),
             roundNumber: 1,
-            quotedPrice: 69.50,
+            quotedPrice: 255.00,
             message:
-                'Alternative: Bumped chicken in Lunch to 195g to nail 60g+ protein per box — \$5.00 less.',
+                'Alternative: Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 20.00 less.',
           ),
         ],
         offers: [
@@ -1403,7 +1403,7 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.9,
             type: KitchenOfferType.quote,
             createdAt: now.subtract(const Duration(minutes: 18)),
-            quotedPrice: 74.50,
+            quotedPrice: 275.00,
             estimatedPrepMinutes: 65,
             kitchenNote:
                 'Both Lunch (3×) and Dinner (2×) confirmed to exact weights. Nut-free station reserved.',
@@ -1415,10 +1415,10 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.8,
             type: KitchenOfferType.counterOffer,
             createdAt: now.subtract(const Duration(minutes: 12)),
-            quotedPrice: 69.50,
+            quotedPrice: 255.00,
             estimatedPrepMinutes: 55,
             kitchenNote:
-                'Bumped chicken in Lunch to 195g to nail 60g+ protein per box — \$5.00 less.',
+                'Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 20.00 less.',
             proposedMeals: [
               lunchMeal.copyWith(
                 items: [
@@ -1594,7 +1594,7 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.9,
             type: KitchenOfferType.quote,
             createdAt: now.subtract(const Duration(hours: 4)),
-            quotedPrice: 89.50,
+            quotedPrice: 330.00,
             estimatedPrepMinutes: 75,
             kitchenNote:
                 'Halal sirloin verified and reserved. All 6 trays weighed post-cook and vacuum sealed.',
@@ -1603,11 +1603,11 @@ class MealPrepStore extends ChangeNotifier {
         paymentReceipt: PaymentReceipt(
           transactionId: 'MP-882419-3',
           methodLabel: 'Apple Pay',
-          subtotal: 89.50,
-          serviceFee: 4.48,
+          subtotal: 330.00,
+          serviceFee: 16.50,
           deliveryFee: 0.00,
-          tax: 4.70,
-          totalPaid: 98.68,
+          tax: 17.33,
+          totalPaid: 363.83,
           paidAt: now.subtract(const Duration(hours: 3, minutes: 30)),
         ),
       ),

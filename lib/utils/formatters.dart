@@ -41,7 +41,7 @@ class AppFormatters {
     return '${diff.inDays}d ago';
   }
 
-  static String currency(double amount) => '\$${amount.toStringAsFixed(2)}';
+  static String currency(double amount) => 'AED ${amount.toStringAsFixed(2)}';
 
   static String grams(double value) {
     if (value == value.roundToDouble()) {

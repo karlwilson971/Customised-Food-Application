@@ -156,7 +156,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   ),
                   const SizedBox(height: 6),
                   _PriceRow(
-                    'Estimated Tax',
+                    'VAT (5%)',
                     AppFormatters.currency(_breakdown.tax),
                   ),
                   const Padding(

@@ -334,7 +334,7 @@ void main() {
           proposedMeals: const [meal],
           quotedPrice: 30.0,
           estimatedPrepMinutes: 35,
-          kitchenNote: 'Alternative 3: 160g breast confirmed at \$30.',
+          kitchenNote: 'Alternative 3: 160g breast confirmed at AED 110.',
           now: store.findById(req.id)!
               .turnStartedAt
               .add(const Duration(minutes: 1)),

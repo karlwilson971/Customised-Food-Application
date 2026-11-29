@@ -46,8 +46,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Confirm & Pay Escrow'), findsOneWidget);
-      await tester.ensureVisible(find.textContaining('Pay \$'));
-      await tester.tap(find.textContaining('Pay \$'));
+      await tester.ensureVisible(find.textContaining('Pay AED '));
+      await tester.tap(find.textContaining('Pay AED '));
       await tester.pumpAndSettle();
 
       final updated = store.findById('req_1')!;
@@ -343,7 +343,7 @@ void main() {
     // Ask quick Ops Q&A prompt
     await tester.tap(find.text('GMV & platform fees?'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Live GMV is \$'), findsOneWidget);
+    expect(find.textContaining('Live GMV is AED '), findsOneWidget);
 
     // Switch to Analytics tab
     await tester.tap(find.text('Analytics'));

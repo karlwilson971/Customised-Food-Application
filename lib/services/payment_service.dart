@@ -25,10 +25,10 @@ class CheckoutPriceBreakdown {
   final double tax;
   final double total;
 
-  /// Computes transparent marketplace pricing (free delivery over $75).
+  /// Computes transparent UAE marketplace pricing (free delivery over AED 250, 5% VAT).
   factory CheckoutPriceBreakdown.fromSubtotal(double subtotal) {
     final service = double.parse((subtotal * 0.05).toStringAsFixed(2));
-    final delivery = subtotal >= 75.0 ? 0.0 : 4.99;
+    final delivery = subtotal >= 250.0 ? 0.0 : 15.00;
     final tax = double.parse(((subtotal + service) * 0.05).toStringAsFixed(2));
     final total =
         double.parse((subtotal + service + delivery + tax).toStringAsFixed(2));
