@@ -1,0 +1,26 @@
+name: macro_prep
+description: >-
+  Mobile-only Flutter application for a customisable meal preparation platform
+  where customers specify desired foods and macros, and cloud kitchens review,
+  accept, or decline requests.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.3.0
+  material_ui: ^1.1.0
+  shared_preferences: ^2.3.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/ingredient_master.json
