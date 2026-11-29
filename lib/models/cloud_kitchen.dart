@@ -16,6 +16,10 @@ class CloudKitchen {
     required this.rating,
     this.dailyBoxCapacity = 40,
     this.certifications = const {},
+    this.deliveryZones = const [],
+    this.isAcceptingOrders = true,
+    this.avgResponseMinutes = 2.2,
+    this.acceptanceRate = 0.85,
   });
 
   final String id;
@@ -25,6 +29,18 @@ class CloudKitchen {
   final double rating;
   final int dailyBoxCapacity;
   final Set<DietaryTag> certifications;
+
+  /// UAE / city delivery zones served by this kitchen (used by Smart Relevance Router).
+  final List<String> deliveryZones;
+
+  /// Live toggle controlled by the kitchen to pause/resume incoming routed offers.
+  final bool isAcceptingOrders;
+
+  /// Rolling average response time in minutes (target: <5.0 min turn SLA).
+  final double avgResponseMinutes;
+
+  /// Rolling acceptance reliability score (0.0 - 1.0).
+  final double acceptanceRate;
 
   /// Checks whether this kitchen holds certifications matching key dietary tags.
   bool matchesDietaryTags(Set<DietaryTag> requiredTags) {
@@ -40,6 +56,22 @@ class CloudKitchen {
     return true;
   }
 
+  /// Checks whether this kitchen serves a given delivery zone or address string.
+  bool servesZone(String zoneOrAddress) {
+    final normalized = zoneOrAddress.trim().toLowerCase();
+    if (normalized.isEmpty) return true;
+    if (neighborhood.toLowerCase().contains(normalized) ||
+        normalized.contains(neighborhood.toLowerCase())) {
+      return true;
+    }
+    return deliveryZones.any((z) {
+      final lz = z.toLowerCase();
+      return lz == normalized ||
+          normalized.contains(lz) ||
+          lz.contains(normalized);
+    });
+  }
+
   CloudKitchen copyWith({
     String? id,
     String? name,
@@ -48,6 +80,10 @@ class CloudKitchen {
     double? rating,
     int? dailyBoxCapacity,
     Set<DietaryTag>? certifications,
+    List<String>? deliveryZones,
+    bool? isAcceptingOrders,
+    double? avgResponseMinutes,
+    double? acceptanceRate,
   }) {
     return CloudKitchen(
       id: id ?? this.id,
@@ -57,6 +93,10 @@ class CloudKitchen {
       rating: rating ?? this.rating,
       dailyBoxCapacity: dailyBoxCapacity ?? this.dailyBoxCapacity,
       certifications: certifications ?? this.certifications,
+      deliveryZones: deliveryZones ?? this.deliveryZones,
+      isAcceptingOrders: isAcceptingOrders ?? this.isAcceptingOrders,
+      avgResponseMinutes: avgResponseMinutes ?? this.avgResponseMinutes,
+      acceptanceRate: acceptanceRate ?? this.acceptanceRate,
     );
   }
 
@@ -68,10 +108,15 @@ class CloudKitchen {
         'rating': rating,
         'dailyBoxCapacity': dailyBoxCapacity,
         'certifications': certifications.map((e) => e.name).toList(),
+        'deliveryZones': deliveryZones,
+        'isAcceptingOrders': isAcceptingOrders,
+        'avgResponseMinutes': avgResponseMinutes,
+        'acceptanceRate': acceptanceRate,
       };
 
   factory CloudKitchen.fromJson(Map<String, dynamic> json) {
     final rawCerts = (json['certifications'] as List<dynamic>?) ?? const [];
+    final rawZones = (json['deliveryZones'] as List<dynamic>?) ?? const [];
     return CloudKitchen(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -87,6 +132,11 @@ class CloudKitchen {
             ),
           )
           .toSet(),
+      deliveryZones: List<String>.from(rawZones),
+      isAcceptingOrders: (json['isAcceptingOrders'] as bool?) ?? true,
+      avgResponseMinutes:
+          (json['avgResponseMinutes'] as num?)?.toDouble() ?? 2.2,
+      acceptanceRate: (json['acceptanceRate'] as num?)?.toDouble() ?? 0.85,
     );
   }
 }

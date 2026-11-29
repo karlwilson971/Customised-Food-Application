@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../config/cloud_config.dart';
@@ -13,11 +15,13 @@ import '../repositories/cloud_backend_repository.dart';
 import '../repositories/meal_prep_repository.dart';
 import '../services/gemini_ops_agent_service.dart';
 import '../services/ingredient_master_service.dart';
+import '../services/kitchen_routing_service.dart';
 import '../services/nutrition_lookup_service.dart';
 import '../services/ops_agent_suite.dart';
 import '../services/payment_service.dart';
 
 export '../models/user_account.dart' show AppRole, UserAccount;
+export '../services/kitchen_routing_service.dart' show RoutedKitchenMatch;
 
 /// Central reactive store managing auth, multi-meal requests, multi-kitchen
 /// quotes & counter-offers, fulfillment pipeline, kitchen inventory, and persistence.
@@ -35,7 +39,7 @@ class MealPrepStore extends ChangeNotifier {
     AppRole initialRole = AppRole.customer,
     CloudKitchen? initialKitchen,
     String customerName = 'Alex Rivera',
-    String customerAddress = '742 Evergreen Terrace, Apt 4B',
+    String customerAddress = 'Downtown Dubai, Boulevard Plaza Apt 14B',
     bool autoSignInDemo = true,
   })  : _cloudConfig = initialCloudConfig ?? CloudRuntimeConfig.fromEnvironment(),
         _repository = repository ?? CloudSyncMealPrepRepository(),
@@ -91,7 +95,10 @@ class MealPrepStore extends ChangeNotifier {
   final NutritionLookupService nutritionLookup;
   final IngredientMasterService ingredientMaster;
   final GeminiOpsAgentService geminiAgent;
+  final KitchenRoutingService routingService = const KitchenRoutingService();
 
+  Timer? _realtimeSyncTimer;
+  bool _isSyncingNow = false;
   CloudRuntimeConfig _cloudConfig;
   bool _isHydrated = false;
   UserAccount? _currentUser;
@@ -106,6 +113,7 @@ class MealPrepStore extends ChangeNotifier {
   int _idSequence = 200;
 
   bool get isHydrated => _isHydrated;
+  bool get isSyncingNow => _isSyncingNow;
   CloudRuntimeConfig get cloudConfig => _cloudConfig;
 
   String get cloudSyncStatus {
@@ -123,8 +131,85 @@ class MealPrepStore extends ChangeNotifier {
     if (repo is CloudSyncMealPrepRepository) {
       repo.updateConfig(newConfig);
     }
+    _syncRealtimeTimer();
     notifyListeners();
     _persist();
+  }
+
+  Future<(bool ok, String message)> testCloudConnection() async {
+    final repo = _repository;
+    if (repo is CloudSyncMealPrepRepository) {
+      final result = await repo.testConnection();
+      notifyListeners();
+      return result;
+    }
+    return (false, 'Using local test repository.');
+  }
+
+  /// Pulls newer remote updates from Supabase/Firebase without logging out the local device.
+  Future<bool> syncNow() async {
+    final repo = _repository;
+    if (repo is! CloudSyncMealPrepRepository ||
+        !_cloudConfig.isCloudBackendEnabled ||
+        _isSyncingNow) {
+      return false;
+    }
+    _isSyncingNow = true;
+    try {
+      final poll = await repo.pollForRemoteChanges();
+      if (poll.snapshot != null) {
+        mergeRemoteSnapshot(poll.snapshot!);
+        return true;
+      }
+      return false;
+    } finally {
+      _isSyncingNow = false;
+      notifyListeners();
+    }
+  }
+
+  /// Merges marketplace requests, kitchens, notifications, and events from another
+  /// device while strictly preserving THIS device's signed-in account & role.
+  void mergeRemoteSnapshot(MealPrepSnapshot snapshot) {
+    _requests
+      ..clear()
+      ..addAll(snapshot.requests);
+    if (snapshot.kitchens.isNotEmpty) {
+      _kitchens
+        ..clear()
+        ..addAll(snapshot.kitchens);
+    }
+    _notifications
+      ..clear()
+      ..addAll(snapshot.notifications);
+    if (snapshot.events.isNotEmpty) {
+      _events
+        ..clear()
+        ..addAll(snapshot.events);
+    }
+    if (snapshot.idSequence > _idSequence) {
+      _idSequence = snapshot.idSequence;
+    }
+    checkAndExpireTimedOutOrders();
+    notifyListeners();
+  }
+
+  void _syncRealtimeTimer() {
+    _realtimeSyncTimer?.cancel();
+    _realtimeSyncTimer = null;
+    if (_cloudConfig.isCloudBackendEnabled &&
+        _repository is CloudSyncMealPrepRepository) {
+      _realtimeSyncTimer = Timer.periodic(
+        const Duration(seconds: 4),
+        (_) => syncNow(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _realtimeSyncTimer?.cancel();
+    super.dispose();
   }
 
   Future<GeminiOpsAnswer> askOpsAgent(String question) {
@@ -210,6 +295,7 @@ class MealPrepStore extends ChangeNotifier {
       }
     }
     _isHydrated = true;
+    _syncRealtimeTimer();
     notifyListeners();
   }
 
@@ -326,6 +412,18 @@ class MealPrepStore extends ChangeNotifier {
     _persist();
   }
 
+  /// Toggles whether a partner kitchen is currently online & receiving routed offers.
+  void setKitchenAcceptingOrders(String kitchenId, bool isAccepting) {
+    final index = _kitchens.indexWhere((k) => k.id == kitchenId);
+    if (index == -1) return;
+    if (_kitchens[index].isAcceptingOrders == isAccepting) return;
+    _kitchens[index] = _kitchens[index].copyWith(
+      isAcceptingOrders: isAccepting,
+    );
+    notifyListeners();
+    _persist();
+  }
+
   void updateCustomerProfile({
     required String name,
     required String address,
@@ -410,12 +508,46 @@ class MealPrepStore extends ChangeNotifier {
     return null;
   }
 
+  /// Live preview of which partner kitchens will receive an offer from the Smart Relevance Router.
+  List<RoutedKitchenMatch> previewRouting({
+    required Set<DietaryTag> dietaryTags,
+    required int mealCount,
+    String deliveryZone = '',
+    String? deliveryAddress,
+    int maxKitchens = KitchenRoutingService.defaultMaxKitchens,
+  }) {
+    return routingService.rankMatchingKitchens(
+      kitchens: _kitchens,
+      dietaryTags: dietaryTags,
+      mealCount: mealCount,
+      deliveryZone: deliveryZone,
+      deliveryAddress: deliveryAddress ?? _customerAddress,
+      maxKitchens: maxKitchens,
+    );
+  }
+
+  /// Awaiting requests routed specifically to the currently signed-in partner kitchen.
+  List<MealRequest> get routedAwaitingRequestsForActiveKitchen =>
+      awaitingCustomerOrKitchenRequests
+          .where((r) => r.isRoutedToKitchen(_activeKitchenId))
+          .toList(growable: false);
+
+  /// Computes the relevance match info for the active kitchen on a specific request.
+  RoutedKitchenMatch? matchForActiveKitchen(MealRequest request) {
+    final matches = routingService.routeRequest(
+      request: request,
+      kitchens: [activeKitchen],
+      maxKitchens: 1,
+    );
+    return matches.isEmpty ? null : matches.first;
+  }
+
   /// Returns partner kitchens whose dietary certifications match the request.
   List<CloudKitchen> matchingKitchensFor({
     required Set<DietaryTag> dietaryTags,
   }) {
     return _kitchens
-        .where((k) => k.matchesDietaryTags(dietaryTags))
+        .where((k) => k.isAcceptingOrders && k.matchesDietaryTags(dietaryTags))
         .toList(growable: false);
   }
 
@@ -433,12 +565,28 @@ class MealPrepStore extends ChangeNotifier {
     String allergies = '',
     String prepInstructions = '',
     RecurrenceFrequency recurrence = RecurrenceFrequency.oneTime,
+    String deliveryZone = '',
   }) {
     final normalizedMeals = meals
         .map(
           (m) => m.copyWith(items: List<FoodItem>.unmodifiable(m.items)),
         )
         .toList(growable: false);
+    final totalBoxes =
+        normalizedMeals.fold<int>(0, (sum, m) => sum + m.quantity);
+
+    final matches = previewRouting(
+      dietaryTags: dietaryTags,
+      mealCount: totalBoxes,
+      deliveryZone: deliveryZone,
+      deliveryAddress: _customerAddress,
+    );
+    final routedIds =
+        matches.map((m) => m.kitchen.id).toList(growable: false);
+    final routingSummary = matches.isEmpty
+        ? 'Broadcast to all available kitchens (no exact zone/cert match)'
+        : 'Routed to ${matches.length} matching kitchen${matches.length == 1 ? '' : 's'}: '
+            '${matches.map((m) => '${m.kitchen.name} (${m.score}%)').join(', ')}';
 
     final now = DateTime.now();
     final request = MealRequest(
@@ -446,6 +594,9 @@ class MealPrepStore extends ChangeNotifier {
       title: title.trim(),
       customerName: _customerName,
       deliveryAddress: _customerAddress,
+      deliveryZone: deliveryZone.trim(),
+      routedKitchenIds: routedIds,
+      routingSummary: routingSummary,
       createdAt: now,
       deliveryDate: deliveryDate,
       deliveryWindow: deliveryWindow,
@@ -464,15 +615,15 @@ class MealPrepStore extends ChangeNotifier {
     _requests.insert(0, request);
     _pushNotification(
       recipientRole: AppRole.cloudKitchen,
-      title: 'New Custom Meal Request',
+      title: 'New Routed Custom Order',
       body:
-          '${request.customerName} requested ${request.distinctMealCount} meal${request.distinctMealCount == 1 ? '' : 's'} (${request.mealCount} boxes) • "${request.title}".',
+          '${request.customerName} (${deliveryZone.trim().isNotEmpty ? deliveryZone.trim() : 'UAE'}) requested ${request.distinctMealCount} meal${request.distinctMealCount == 1 ? '' : 's'} (${request.mealCount} boxes) • 5:00 to respond.',
       requestId: request.id,
     );
     _recordEvent(
       type: AnalyticsEventType.requestSubmitted,
       summary:
-          '${request.customerName} submitted "${request.title}" (${request.distinctMealCount} meals, ${request.mealCount} boxes)',
+          '${request.customerName} submitted "${request.title}" (${request.mealCount} boxes) • $routingSummary',
       requestId: request.id,
     );
     notifyListeners();
@@ -491,6 +642,7 @@ class MealPrepStore extends ChangeNotifier {
     String allergies = '',
     String prepInstructions = '',
     RecurrenceFrequency recurrence = RecurrenceFrequency.oneTime,
+    String deliveryZone = '',
   }) {
     final index = _requests.indexWhere((r) => r.id == requestId);
     if (index == -1) return;
@@ -499,12 +651,32 @@ class MealPrepStore extends ChangeNotifier {
           (m) => m.copyWith(items: List<FoodItem>.unmodifiable(m.items)),
         )
         .toList(growable: false);
+    final totalBoxes =
+        normalizedMeals.fold<int>(0, (sum, m) => sum + m.quantity);
+    final resolvedZone = deliveryZone.trim().isNotEmpty
+        ? deliveryZone.trim()
+        : _requests[index].deliveryZone;
+    final matches = previewRouting(
+      dietaryTags: dietaryTags,
+      mealCount: totalBoxes,
+      deliveryZone: resolvedZone,
+      deliveryAddress: _customerAddress,
+    );
+    final routedIds =
+        matches.map((m) => m.kitchen.id).toList(growable: false);
+    final routingSummary = matches.isEmpty
+        ? 'Broadcast to all available kitchens'
+        : 'Routed to ${matches.length} matching kitchen${matches.length == 1 ? '' : 's'}: '
+            '${matches.map((m) => '${m.kitchen.name} (${m.score}%)').join(', ')}';
 
     final now = DateTime.now();
     _requests[index] = _requests[index].copyWith(
       title: title.trim(),
       deliveryDate: deliveryDate,
       deliveryWindow: deliveryWindow,
+      deliveryZone: resolvedZone,
+      routedKitchenIds: routedIds,
+      routingSummary: routingSummary,
       meals: List<CustomMeal>.unmodifiable(normalizedMeals),
       targetMacros: targetMacros,
       clearTargetMacros: targetMacros == null,
@@ -575,6 +747,7 @@ class MealPrepStore extends ChangeNotifier {
       allergies: source.allergies,
       prepInstructions: source.prepInstructions,
       recurrence: source.recurrence,
+      deliveryZone: source.deliveryZone,
     );
   }
 

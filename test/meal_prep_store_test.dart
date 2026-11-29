@@ -367,5 +367,85 @@ void main() {
         expect(t0.year, 2026);
       },
     );
+
+    test(
+      'Phase 1 Smart Relevance Routing filters by UAE zone, dietary cert, and live online toggle, and multi-device merge preserves local session',
+      () {
+        final customerStore = MealPrepStore(
+          repository: InMemoryMealPrepRepository(),
+          initialRequests: const [],
+          initialRole: AppRole.customer,
+        );
+        final kitchenStore = MealPrepStore(
+          repository: InMemoryMealPrepRepository(),
+          initialRequests: const [],
+          initialRole: AppRole.cloudKitchen,
+        );
+
+        const veganMeal = CustomMeal(
+          id: 'm_vegan',
+          name: 'Tofu Power Bowl',
+          quantity: 3,
+          items: [
+            FoodItem(
+              id: 'i_tofu',
+              templateId: 'tpl_crispy_tofu',
+              name: 'Roasted Firm Tofu',
+              portionGrams: 180,
+              category: FoodCategory.protein,
+              macros: MacroNutrients(
+                proteinGrams: 28,
+                carbsGrams: 4,
+                fatGrams: 15,
+              ),
+            ),
+          ],
+        );
+
+        // Vegan order should route ONLY to Verdant Bowl Lab
+        final veganReq = customerStore.submitRequest(
+          title: 'Vegan Business Bay Prep',
+          deliveryDate: DateTime(2026, 12, 1),
+          deliveryWindow: '11:30 AM - 01:30 PM',
+          deliveryZone: 'Business Bay',
+          dietaryTags: const {DietaryTag.vegan},
+          meals: const [veganMeal],
+        );
+        expect(veganReq.routedKitchenIds, ['kitchen_verdant']);
+        expect(veganReq.routingSummary, contains('Verdant Bowl Lab'));
+
+        // Pause GreenFlame Cloud Kitchen -> must be excluded from new routing
+        customerStore.setKitchenAcceptingOrders('kitchen_greenflame', false);
+        final marinaReq = customerStore.submitRequest(
+          title: 'Dubai Marina Keto Plan',
+          deliveryDate: DateTime(2026, 12, 1),
+          deliveryWindow: '04:00 PM - 06:00 PM',
+          deliveryZone: 'Dubai Marina',
+          dietaryTags: const {DietaryTag.highProtein},
+          meals: const [veganMeal],
+        );
+        expect(
+          marinaReq.routedKitchenIds.contains('kitchen_greenflame'),
+          isFalse,
+        );
+        expect(marinaReq.routedKitchenIds.first, 'kitchen_macroforge');
+
+        // Multi-device remote sync: Kitchen merges Customer's snapshot while staying logged in as Kitchen
+        kitchenStore.mergeRemoteSnapshot(
+          MealPrepSnapshot(
+            requests: customerStore.requests,
+            kitchens: customerStore.kitchens,
+            notifications: customerStore.notificationsForCurrentRole,
+            events: customerStore.events,
+            activeKitchenId: customerStore.activeKitchen.id,
+            idSequence: 999,
+            currentUser: customerStore.currentUser,
+          ),
+        );
+        expect(kitchenStore.role, AppRole.cloudKitchen);
+        expect(kitchenStore.currentUser?.role, AppRole.cloudKitchen);
+        expect(kitchenStore.requests.length, 2);
+      },
+    );
   });
 }

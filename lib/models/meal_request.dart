@@ -255,6 +255,9 @@ class MealRequest {
     this.awaitingTurn = NegotiationTurn.restaurant,
     DateTime? turnStartedAt,
     this.negotiationHistory = const [],
+    this.deliveryZone = '',
+    this.routedKitchenIds = const [],
+    this.routingSummary = '',
   }) : turnStartedAt = turnStartedAt ?? createdAt;
 
   final String id;
@@ -289,6 +292,21 @@ class MealRequest {
 
   /// Chronological back-and-forth alternative thread.
   final List<NegotiationEntry> negotiationHistory;
+
+  /// UAE / city delivery zone selected by customer for Smart Relevance Routing.
+  final String deliveryZone;
+
+  /// Partner kitchen IDs chosen by MacroPrep's relevance router for this request.
+  /// Empty list means visible to all partner kitchens (legacy/broadcast fallback).
+  final List<String> routedKitchenIds;
+
+  /// Human-readable summary of why this request was routed to those kitchens.
+  final String routingSummary;
+
+  bool isRoutedToKitchen(String kitchenId) {
+    if (routedKitchenIds.isEmpty) return true;
+    return routedKitchenIds.contains(kitchenId);
+  }
 
   DateTime get turnExpiresAt => turnStartedAt.add(kNegotiationTurnTimeout);
 
@@ -431,6 +449,9 @@ class MealRequest {
     NegotiationTurn? awaitingTurn,
     DateTime? turnStartedAt,
     List<NegotiationEntry>? negotiationHistory,
+    String? deliveryZone,
+    List<String>? routedKitchenIds,
+    String? routingSummary,
   }) {
     return MealRequest(
       id: id ?? this.id,
@@ -460,6 +481,9 @@ class MealRequest {
       awaitingTurn: awaitingTurn ?? this.awaitingTurn,
       turnStartedAt: turnStartedAt ?? this.turnStartedAt,
       negotiationHistory: negotiationHistory ?? this.negotiationHistory,
+      deliveryZone: deliveryZone ?? this.deliveryZone,
+      routedKitchenIds: routedKitchenIds ?? this.routedKitchenIds,
+      routingSummary: routingSummary ?? this.routingSummary,
     );
   }
 
@@ -487,6 +511,9 @@ class MealRequest {
         'turnStartedAt': turnStartedAt.toIso8601String(),
         'negotiationHistory':
             negotiationHistory.map((e) => e.toJson()).toList(),
+        'deliveryZone': deliveryZone,
+        'routedKitchenIds': routedKitchenIds,
+        'routingSummary': routingSummary,
       };
 
   factory MealRequest.fromJson(Map<String, dynamic> json) {
@@ -567,6 +594,10 @@ class MealRequest {
       negotiationHistory: rawHistory
           .map((e) => NegotiationEntry.fromJson(e as Map<String, dynamic>))
           .toList(),
+      deliveryZone: (json['deliveryZone'] as String?) ?? '',
+      routedKitchenIds:
+          List<String>.from((json['routedKitchenIds'] as List<dynamic>?) ?? const []),
+      routingSummary: (json['routingSummary'] as String?) ?? '',
     );
   }
 }

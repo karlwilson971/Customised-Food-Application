@@ -46,6 +46,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
 
   late DateTime _deliveryDate;
   late String _deliveryWindow;
+  late String _deliveryZone;
   late RecurrenceFrequency _recurrence;
   late bool _useMacroTargets;
   late Set<DietaryTag> _dietaryTags;
@@ -113,6 +114,10 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
     _deliveryDate =
         existing?.deliveryDate ?? DateTime.now().add(const Duration(days: 1));
     _deliveryWindow = existing?.deliveryWindow ?? kDeliveryWindows[1];
+    final existingZone = existing?.deliveryZone ?? '';
+    _deliveryZone = kUaeDeliveryZones.contains(existingZone)
+        ? existingZone
+        : kUaeDeliveryZones.first;
     _recurrence = existing?.recurrence ?? RecurrenceFrequency.oneTime;
     _dietaryTags = Set<DietaryTag>.from(existing?.dietaryTags ?? const {});
   }
@@ -357,6 +362,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
         allergies: _allergiesController.text,
         prepInstructions: _instructionsController.text,
         recurrence: _recurrence,
+        deliveryZone: _deliveryZone,
       );
     } else {
       store.submitRequest(
@@ -369,6 +375,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
         allergies: _allergiesController.text,
         prepInstructions: _instructionsController.text,
         recurrence: _recurrence,
+        deliveryZone: _deliveryZone,
       );
     }
 
@@ -380,8 +387,10 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
     final store = MealPrepScope.of(context);
     final activeMeal = _activeMeal;
     final target = _parsedActiveTargetMacros;
-    final matchingKitchens = store.matchingKitchensFor(
+    final routedMatches = store.previewRouting(
       dietaryTags: _dietaryTags,
+      mealCount: _totalBoxes,
+      deliveryZone: _deliveryZone,
     );
     final quickMatches = _quickAddController.text.trim().isEmpty
         ? const <FoodTemplate>[]
@@ -854,8 +863,9 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
 
             const SizedBox(height: 12),
             _KitchenAvailabilityBanner(
-              matchedCount: matchingKitchens.length,
+              matches: routedMatches,
               totalCount: store.kitchens.length,
+              deliveryZone: _deliveryZone,
             ),
             const SizedBox(height: 18),
 
@@ -888,6 +898,31 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
                       icon: const Icon(Icons.calendar_today_rounded, size: 16),
                       label: Text(AppFormatters.shortDate(_deliveryDate)),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _deliveryZone,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'UAE Delivery Zone (Smart Kitchen Routing)',
+                      prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+                    ),
+                    items: kUaeDeliveryZones
+                        .map(
+                          (zone) => DropdownMenuItem(
+                            value: zone,
+                            child: Text(
+                              zone,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _deliveryZone = value);
+                      }
+                    },
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
@@ -1097,46 +1132,68 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
 
 class _KitchenAvailabilityBanner extends StatelessWidget {
   const _KitchenAvailabilityBanner({
-    required this.matchedCount,
+    required this.matches,
     required this.totalCount,
+    required this.deliveryZone,
   });
 
-  final int matchedCount;
+  final List<RoutedKitchenMatch> matches;
   final int totalCount;
+  final String deliveryZone;
 
   @override
   Widget build(BuildContext context) {
-    final hasMatch = matchedCount > 0;
+    final hasMatch = matches.isNotEmpty;
     final fg = hasMatch ? AppColors.accepted : AppColors.pending;
     final bg = hasMatch ? AppColors.acceptedBg : AppColors.pendingBg;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: bg.withAlpha(150),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: fg.withAlpha(80)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            hasMatch ? Icons.storefront_rounded : Icons.info_outline_rounded,
-            size: 16,
-            color: fg,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              hasMatch
-                  ? '$matchedCount of $totalCount partner kitchens match your dietary tags. Kitchens review & accept orders they can fulfill.'
-                  : 'No partner kitchen holds every selected dietary tag — kitchens can still review or send a counter-offer.',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              Icon(
+                hasMatch ? Icons.hub_rounded : Icons.info_outline_rounded,
+                size: 16,
                 color: fg,
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  hasMatch
+                      ? 'Smart Routing ($deliveryZone): Top ${matches.length} of $totalCount kitchens'
+                      : 'No online kitchen matches every tag in $deliveryZone yet — order will still broadcast.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+              ),
+            ],
           ),
+          if (hasMatch) ...[
+            const SizedBox(height: 6),
+            for (final m in matches)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  '• ${m.kitchen.name} (${m.score}% match) — ${m.reasons.take(2).join(' • ')}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

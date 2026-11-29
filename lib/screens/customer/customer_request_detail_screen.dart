@@ -206,8 +206,17 @@ class CustomerRequestDetailScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 _MetaLine(
                   icon: Icons.location_on_outlined,
-                  text: request.deliveryAddress,
+                  text: request.deliveryZone.isNotEmpty
+                      ? '${request.deliveryZone} • ${request.deliveryAddress}'
+                      : request.deliveryAddress,
                 ),
+                if (request.routingSummary.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  _MetaLine(
+                    icon: Icons.hub_rounded,
+                    text: request.routingSummary,
+                  ),
+                ],
               ],
             ),
           ),

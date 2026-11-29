@@ -84,6 +84,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Keto Baked Salmon & Asparagus'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Keto Baked Salmon & Asparagus'));
       await tester.pumpAndSettle();
 

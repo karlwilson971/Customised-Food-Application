@@ -5,6 +5,7 @@ import '../../models/meal_request.dart';
 import '../../state/meal_prep_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/cloud_sync_sheet.dart';
 import '../../widgets/macro_summary_card.dart';
 import '../../widgets/notification_bell.dart';
 import '../../widgets/role_switcher_bar.dart';
@@ -27,6 +28,7 @@ class KitchenDashboardScreen extends StatefulWidget {
 class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
   int _tabIndex = 0;
   _QueueFilter _queueFilter = _QueueFilter.awaiting;
+  bool _routedToMeOnly = true;
   String _searchQuery = '';
 
   void _openReview(String requestId) {
@@ -115,7 +117,9 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
 
   List<MealRequest> _filteredQueue(MealPrepStore store) {
     final base = switch (_queueFilter) {
-      _QueueFilter.awaiting => store.awaitingCustomerOrKitchenRequests,
+      _QueueFilter.awaiting => _routedToMeOnly
+          ? store.routedAwaitingRequestsForActiveKitchen
+          : store.awaitingCustomerOrKitchenRequests,
       _QueueFilter.declined =>
         store.requestsByStatus(MealRequestStatus.declined),
       _QueueFilter.all => store.requests,
@@ -178,51 +182,145 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
 
   Widget _buildKitchenHeader(MealPrepStore store) {
     final kitchen = store.activeKitchen;
+    final cloudLive = store.cloudConfig.isCloudBackendEnabled;
     return SurfaceCard(
-      onTap: () => _switchKitchen(context, store),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withAlpha(24),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.storefront_rounded,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          InkWell(
+            onTap: () => _switchKitchen(context, store),
+            borderRadius: BorderRadius.circular(12),
+            child: Row(
               children: [
-                Text(
-                  kitchen.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: (kitchen.isAcceptingOrders
+                            ? AppColors.primary
+                            : AppColors.textMuted)
+                        .withAlpha(24),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.storefront_rounded,
+                    color: kitchen.isAcceptingOrders
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${kitchen.neighborhood} • ★ ${kitchen.rating.toStringAsFixed(1)} • ${store.activeKitchenRemainingCapacity} slots left',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        kitchen.name,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${kitchen.neighborhood} • ★ ${kitchen.rating.toStringAsFixed(1)} • ${store.activeKitchenRemainingCapacity} slots left',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                const Chip(
+                  label: Text('Switch', style: TextStyle(fontSize: 12)),
+                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
           ),
-          const Chip(
-            label: Text('Switch', style: TextStyle(fontSize: 12)),
-            visualDensity: VisualDensity.compact,
+          const SizedBox(height: 10),
+          const Divider(),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                Icons.circle,
+                size: 9,
+                color: kitchen.isAcceptingOrders
+                    ? AppColors.accepted
+                    : AppColors.pending,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  kitchen.isAcceptingOrders
+                      ? 'Online • Receiving routed offers'
+                      : 'Paused • Hidden from new offers',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: kitchen.isAcceptingOrders
+                        ? AppColors.accepted
+                        : AppColors.pending,
+                  ),
+                ),
+              ),
+              Switch.adaptive(
+                value: kitchen.isAcceptingOrders,
+                onChanged: (v) =>
+                    store.setKitchenAcceptingOrders(kitchen.id, v),
+              ),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: () => showCloudSyncSheet(context),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cloudLive ? AppColors.acceptedBg : AppColors.canvas,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: cloudLive
+                          ? AppColors.accepted.withAlpha(120)
+                          : AppColors.border,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        cloudLive
+                            ? Icons.cloud_done_rounded
+                            : Icons.cloud_sync_rounded,
+                        size: 14,
+                        color: cloudLive
+                            ? AppColors.accepted
+                            : AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        cloudLive ? 'Live' : 'Sync',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: cloudLive
+                              ? AppColors.accepted
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -233,109 +331,129 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
     final visible = _filteredQueue(store);
     final kitchen = store.activeKitchen;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-      children: [
-        _buildKitchenHeader(store),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _KitchenKpiTile(
-              label: 'Open Queue',
-              value: '${store.pendingCount}',
-              accent: AppColors.pending,
-            ),
-            const SizedBox(width: 10),
-            _KitchenKpiTile(
-              label: 'In Pipeline',
-              value: '${store.activeKitchenPipelineRequests.length}',
-              accent: AppColors.accepted,
-            ),
-            const SizedBox(width: 10),
-            _KitchenKpiTile(
-              label: 'Boxes Left',
-              value: '${store.activeKitchenRemainingCapacity}',
-              accent: AppColors.primary,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          decoration: const InputDecoration(
-            hintText: 'Search by customer, meal title, or ingredient...',
-            prefixIcon: Icon(Icons.search_rounded),
-          ),
-          onChanged: (value) => setState(() => _searchQuery = value),
-        ),
-        const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+    return RefreshIndicator(
+      onRefresh: () async {
+        await store.syncNow();
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          _buildKitchenHeader(store),
+          const SizedBox(height: 12),
+          Row(
             children: [
-              _KitchenFilterChip(
-                label: 'Open (${store.pendingCount})',
-                selected: _queueFilter == _QueueFilter.awaiting,
-                onTap: () =>
-                    setState(() => _queueFilter = _QueueFilter.awaiting),
+              _KitchenKpiTile(
+                label: 'Routed Open',
+                value: '${store.routedAwaitingRequestsForActiveKitchen.length}',
+                accent: AppColors.pending,
               ),
-              const SizedBox(width: 8),
-              _KitchenFilterChip(
-                label: 'Declined (${store.declinedCount})',
-                selected: _queueFilter == _QueueFilter.declined,
-                onTap: () =>
-                    setState(() => _queueFilter = _QueueFilter.declined),
+              const SizedBox(width: 10),
+              _KitchenKpiTile(
+                label: 'In Pipeline',
+                value: '${store.activeKitchenPipelineRequests.length}',
+                accent: AppColors.accepted,
               ),
-              const SizedBox(width: 8),
-              _KitchenFilterChip(
-                label: 'All (${store.requests.length})',
-                selected: _queueFilter == _QueueFilter.all,
-                onTap: () => setState(() => _queueFilter = _QueueFilter.all),
+              const SizedBox(width: 10),
+              _KitchenKpiTile(
+                label: 'Boxes Left',
+                value: '${store.activeKitchenRemainingCapacity}',
+                accent: AppColors.primary,
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 14),
-        if (visible.isEmpty)
-          const SurfaceCard(
-            padding: EdgeInsets.all(24),
-            child: Column(
+          const SizedBox(height: 14),
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Search by customer, meal title, or ingredient...',
+              prefixIcon: Icon(Icons.search_rounded),
+            ),
+            onChanged: (value) => setState(() => _searchQuery = value),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 40,
-                  color: AppColors.textMuted,
+                _KitchenFilterChip(
+                  label:
+                      'Routed (${store.routedAwaitingRequestsForActiveKitchen.length})',
+                  selected:
+                      _queueFilter == _QueueFilter.awaiting && _routedToMeOnly,
+                  onTap: () => setState(() {
+                    _queueFilter = _QueueFilter.awaiting;
+                    _routedToMeOnly = true;
+                  }),
                 ),
-                SizedBox(height: 10),
-                Text(
-                  'No meal requests in this queue',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                const SizedBox(width: 8),
+                _KitchenFilterChip(
+                  label: 'All Open (${store.pendingCount})',
+                  selected:
+                      _queueFilter == _QueueFilter.awaiting && !_routedToMeOnly,
+                  onTap: () => setState(() {
+                    _queueFilter = _QueueFilter.awaiting;
+                    _routedToMeOnly = false;
+                  }),
                 ),
-                SizedBox(height: 4),
-                Text(
-                  'New customer requests will appear here immediately for quoting or review.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                const SizedBox(width: 8),
+                _KitchenFilterChip(
+                  label: 'Declined (${store.declinedCount})',
+                  selected: _queueFilter == _QueueFilter.declined,
+                  onTap: () =>
+                      setState(() => _queueFilter = _QueueFilter.declined),
+                ),
+                const SizedBox(width: 8),
+                _KitchenFilterChip(
+                  label: 'All (${store.requests.length})',
+                  selected: _queueFilter == _QueueFilter.all,
+                  onTap: () => setState(() => _queueFilter = _QueueFilter.all),
                 ),
               ],
             ),
-          )
-        else
-          for (final request in visible) ...[
-            _IncomingRequestCard(
-              request: request,
-              myOffer: request.offerFromKitchen(kitchen.id),
-              onTap: () => _openReview(request.id),
-            ),
-            const SizedBox(height: 12),
-          ],
-      ],
+          ),
+          const SizedBox(height: 14),
+          if (visible.isEmpty)
+            const SurfaceCard(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 40,
+                    color: AppColors.textMuted,
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'No meal requests in this queue',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'New customer requests routed to your zone will appear here immediately for quoting or review.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            for (final request in visible) ...[
+              _IncomingRequestCard(
+                request: request,
+                myOffer: request.offerFromKitchen(kitchen.id),
+                match: store.matchForActiveKitchen(request),
+                onTap: () => _openReview(request.id),
+              ),
+              const SizedBox(height: 12),
+            ],
+        ],
+      ),
     );
   }
 
@@ -693,10 +811,12 @@ class _IncomingRequestCard extends StatelessWidget {
     required this.request,
     required this.myOffer,
     required this.onTap,
+    this.match,
   });
 
   final MealRequest request;
   final KitchenOffer? myOffer;
+  final RoutedKitchenMatch? match;
   final VoidCallback onTap;
 
   @override
@@ -760,6 +880,28 @@ class _IncomingRequestCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          if (match != null || request.deliveryZone.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.acceptedBg.withAlpha(150),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                match != null
+                    ? '${match!.score}% Relevance Match • ${request.deliveryZone.isNotEmpty ? request.deliveryZone : match!.reasons.first}'
+                    : 'Delivery Zone: ${request.deliveryZone}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.accepted,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(
             request.title,
             style: const TextStyle(

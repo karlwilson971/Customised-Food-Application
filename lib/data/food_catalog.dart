@@ -247,12 +247,25 @@ const List<MacroGoalPreset> kMacroGoalPresets = [
   ),
 ];
 
-/// Partner cloud kitchens available on the platform with certifications and capacity.
+/// UAE delivery zones used by MacroPrep's Smart Relevance Router.
+const List<String> kUaeDeliveryZones = [
+  'Downtown Dubai',
+  'Dubai Marina',
+  'JLT',
+  'Business Bay',
+  'DIFC',
+  'Palm Jumeirah',
+  'Jumeirah',
+  'Al Quoz',
+  'Abu Dhabi Central',
+];
+
+/// Partner cloud kitchens available on the platform with UAE zones, certifications & SLA metrics.
 const List<CloudKitchen> kPartnerCloudKitchens = [
   CloudKitchen(
     id: 'kitchen_greenflame',
     name: 'GreenFlame Cloud Kitchen',
-    neighborhood: 'Downtown Hub',
+    neighborhood: 'Downtown Dubai',
     specialties: ['High-Protein', 'Halal Certified', 'Precision Weighing'],
     rating: 4.9,
     dailyBoxCapacity: 45,
@@ -262,38 +275,71 @@ const List<CloudKitchen> kPartnerCloudKitchens = [
       DietaryTag.glutenFree,
       DietaryTag.dairyFree,
       DietaryTag.lowSodium,
+      DietaryTag.nutFree,
     },
+    deliveryZones: [
+      'Downtown Dubai',
+      'DIFC',
+      'Business Bay',
+      'Al Quoz',
+      'Jumeirah',
+    ],
+    isAcceptingOrders: true,
+    avgResponseMinutes: 1.6,
+    acceptanceRate: 0.94,
   ),
   CloudKitchen(
     id: 'kitchen_macroforge',
     name: 'MacroForge Prep Co.',
-    neighborhood: 'Marina Kitchen District',
+    neighborhood: 'Dubai Marina',
     specialties: ['Keto & Low-Carb', 'Allergen-Safe Line', 'Athletic Prep'],
     rating: 4.8,
     dailyBoxCapacity: 35,
     certifications: {
       DietaryTag.highProtein,
+      DietaryTag.halal,
       DietaryTag.keto,
       DietaryTag.glutenFree,
       DietaryTag.dairyFree,
       DietaryTag.nutFree,
       DietaryTag.lowSodium,
     },
+    deliveryZones: [
+      'Dubai Marina',
+      'JLT',
+      'Palm Jumeirah',
+      'Al Quoz',
+      'Downtown Dubai',
+    ],
+    isAcceptingOrders: true,
+    avgResponseMinutes: 2.1,
+    acceptanceRate: 0.91,
   ),
   CloudKitchen(
     id: 'kitchen_verdant',
     name: 'Verdant Bowl Lab',
-    neighborhood: 'Midtown Commissary',
+    neighborhood: 'Business Bay',
     specialties: ['Plant-Based', 'Gluten-Free', 'Organic Produce'],
     rating: 4.7,
     dailyBoxCapacity: 30,
     certifications: {
       DietaryTag.vegan,
+      DietaryTag.halal,
       DietaryTag.glutenFree,
       DietaryTag.dairyFree,
       DietaryTag.lowSodium,
       DietaryTag.nutFree,
     },
+    deliveryZones: [
+      'Business Bay',
+      'Downtown Dubai',
+      'DIFC',
+      'Jumeirah',
+      'Dubai Marina',
+    ],
+    isAcceptingOrders: true,
+    avgResponseMinutes: 2.8,
+    acceptanceRate: 0.86,
   ),
 ];
 

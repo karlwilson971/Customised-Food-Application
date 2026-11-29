@@ -5,6 +5,7 @@ import '../../models/meal_request.dart';
 import '../../state/meal_prep_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/cloud_sync_sheet.dart';
 import '../../widgets/macro_summary_card.dart';
 import '../../widgets/notification_bell.dart';
 import '../../widgets/role_switcher_bar.dart';
@@ -167,9 +168,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Widget _buildRequestsTab(MealPrepStore store) {
     final visibleRequests = _filteredRequests(store);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
-      children: [
+    return RefreshIndicator(
+      onRefresh: () async {
+        await store.syncNow();
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+        children: [
         _CustomerSummaryBanner(store: store),
         const SizedBox(height: 14),
         SingleChildScrollView(
@@ -242,7 +247,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             const SizedBox(height: 12),
           ],
-      ],
+        ],
+      ),
     );
   }
 
@@ -307,6 +313,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => showCloudSyncSheet(context),
+                    icon: Icon(
+                      store.cloudConfig.isCloudBackendEnabled
+                          ? Icons.cloud_done_rounded
+                          : Icons.cloud_sync_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      store.cloudConfig.isCloudBackendEnabled
+                          ? 'Live Sync'
+                          : 'Cloud Sync',
                     ),
                   ),
                   TextButton.icon(
