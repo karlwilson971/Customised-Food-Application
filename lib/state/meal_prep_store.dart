@@ -1292,20 +1292,20 @@ class MealPrepStore extends ChangeNotifier {
         type: AnalyticsEventType.counterOfferSent,
         timestamp: now.subtract(const Duration(minutes: 12)),
         summary:
-            'MacroForge Prep Co. sent counter-offer (AED 255.00) for "Weekday Lean Cut 2-Meal Plan"',
+            'MacroForge Prep Co. sent counter-offer (AED 172.00) for "Weekday Lean Cut 2-Meal Plan"',
         requestId: 'req_1',
         kitchenId: 'kitchen_macroforge',
-        amount: 255.00,
+        amount: 172.00,
       ),
       AnalyticsEvent(
         id: 'evt_2',
         type: AnalyticsEventType.quoteSent,
         timestamp: now.subtract(const Duration(minutes: 18)),
         summary:
-            'GreenFlame Cloud Kitchen quoted AED 275.00 for "Weekday Lean Cut 2-Meal Plan"',
+            'GreenFlame Cloud Kitchen quoted AED 182.00 for "Weekday Lean Cut 2-Meal Plan"',
         requestId: 'req_1',
         kitchenId: 'kitchen_greenflame',
-        amount: 275.00,
+        amount: 182.00,
       ),
       AnalyticsEvent(
         id: 'evt_3',
@@ -1328,10 +1328,10 @@ class MealPrepStore extends ChangeNotifier {
         type: AnalyticsEventType.offerPaid,
         timestamp: now.subtract(const Duration(hours: 3, minutes: 30)),
         summary:
-            'Alex Rivera paid AED 363.83 for "High-Carb Runner Recovery Bowls" (GreenFlame Cloud Kitchen)',
+            'Alex Rivera paid AED 272.99 for "High-Carb Runner Recovery Bowls" (GreenFlame Cloud Kitchen)',
         requestId: 'req_3',
         kitchenId: 'kitchen_greenflame',
-        amount: 363.83,
+        amount: 272.99,
       ),
       AnalyticsEvent(
         id: 'evt_6',
@@ -1563,9 +1563,9 @@ class MealPrepStore extends ChangeNotifier {
             senderName: 'MacroForge Prep Co.',
             timestamp: now.subtract(const Duration(seconds: 20)),
             roundNumber: 1,
-            quotedPrice: 255.00,
+            quotedPrice: 172.00,
             message:
-                'Alternative: Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 20.00 less.',
+                'Alternative: Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 10.00 less.',
           ),
         ],
         offers: [
@@ -1576,10 +1576,10 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.9,
             type: KitchenOfferType.quote,
             createdAt: now.subtract(const Duration(minutes: 18)),
-            quotedPrice: 275.00,
-            estimatedPrepMinutes: 65,
+            quotedPrice: 182.00,
+            estimatedPrepMinutes: 55,
             kitchenNote:
-                'Both Lunch (3×) and Dinner (2×) confirmed to exact weights. Nut-free station reserved.',
+                'Both Lunch (3×) and Dinner (2×) confirmed to exact weights (AED 36.40/box). Nut-free station reserved.',
           ),
           KitchenOffer(
             id: 'off_2',
@@ -1588,10 +1588,10 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.8,
             type: KitchenOfferType.counterOffer,
             createdAt: now.subtract(const Duration(minutes: 12)),
-            quotedPrice: 255.00,
-            estimatedPrepMinutes: 55,
+            quotedPrice: 172.00,
+            estimatedPrepMinutes: 50,
             kitchenNote:
-                'Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 20.00 less.',
+                'Bumped chicken in Lunch to 195g to nail 60g+ protein per box — AED 10.00 less (AED 34.40/box).',
             proposedMeals: [
               lunchMeal.copyWith(
                 items: [
@@ -1767,20 +1767,20 @@ class MealPrepStore extends ChangeNotifier {
             kitchenRating: 4.9,
             type: KitchenOfferType.quote,
             createdAt: now.subtract(const Duration(hours: 4)),
-            quotedPrice: 330.00,
-            estimatedPrepMinutes: 75,
+            quotedPrice: 234.00,
+            estimatedPrepMinutes: 60,
             kitchenNote:
-                'Halal sirloin verified and reserved. All 6 trays weighed post-cook and vacuum sealed.',
+                'Halal sirloin verified and reserved (AED 39.00/box). All 6 trays weighed post-cook and vacuum sealed.',
           ),
         ],
         paymentReceipt: PaymentReceipt(
           transactionId: 'MP-882419-3',
           methodLabel: 'Apple Pay',
-          subtotal: 330.00,
-          serviceFee: 16.50,
-          deliveryFee: 0.00,
-          tax: 17.33,
-          totalPaid: 363.83,
+          subtotal: 234.00,
+          serviceFee: 11.70,
+          deliveryFee: 15.00,
+          tax: 12.29,
+          totalPaid: 272.99,
           paidAt: now.subtract(const Duration(hours: 3, minutes: 30)),
         ),
       ),

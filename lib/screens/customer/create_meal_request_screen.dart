@@ -5,6 +5,7 @@ import '../../models/food_item.dart';
 import '../../models/macro_nutrients.dart';
 import '../../models/meal_request.dart';
 import '../../services/macro_solver.dart';
+import '../../services/offer_pricing_service.dart';
 import '../../state/meal_prep_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -83,7 +84,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
         CustomMeal(
           id: 'draft_meal_1',
           name: 'Meal 1 — Lunch',
-          quantity: 3,
+          quantity: 1,
           items: const [],
           targetMacros: initialTarget ??
               const MacroNutrients(
@@ -178,7 +179,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
     final newMeal = CustomMeal(
       id: 'draft_meal_$_localMealSeq',
       name: 'Meal ${_meals.length + 1} — $suggestedSlot',
-      quantity: 3,
+      quantity: 1,
       items: const [],
       targetMacros: _parsedActiveTargetMacros ??
           const MacroNutrients(proteinGrams: 45, carbsGrams: 50, fatGrams: 15),
@@ -392,6 +393,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
       mealCount: _totalBoxes,
       deliveryZone: _deliveryZone,
     );
+    final priceEstimate = OfferPricingService.estimateMeals(_meals);
     final quickMatches = _quickAddController.text.trim().isEmpty
         ? const <FoodTemplate>[]
         : store.ingredientMaster.search(
@@ -866,6 +868,7 @@ class _CreateMealRequestScreenState extends State<CreateMealRequestScreen> {
               matches: routedMatches,
               totalCount: store.kitchens.length,
               deliveryZone: _deliveryZone,
+              priceEstimate: priceEstimate,
             ),
             const SizedBox(height: 18),
 
@@ -1135,11 +1138,13 @@ class _KitchenAvailabilityBanner extends StatelessWidget {
     required this.matches,
     required this.totalCount,
     required this.deliveryZone,
+    required this.priceEstimate,
   });
 
   final List<RoutedKitchenMatch> matches;
   final int totalCount;
   final String deliveryZone;
+  final OfferPriceEstimate priceEstimate;
 
   @override
   Widget build(BuildContext context) {
@@ -1179,6 +1184,19 @@ class _KitchenAvailabilityBanner extends StatelessWidget {
               ),
             ],
           ),
+          if (priceEstimate.totalGrams > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Est. Kitchen Quote (${priceEstimate.totalBoxes} box${priceEstimate.totalBoxes == 1 ? '' : 'es'}, ${priceEstimate.totalGrams.round()}g): '
+              '${AppFormatters.currency(priceEstimate.minFairTotal)} – ${AppFormatters.currency(priceEstimate.maxFairTotal)} '
+              '(~${AppFormatters.currency(priceEstimate.averagePerBox)}/box)',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: fg,
+              ),
+            ),
+          ],
           if (hasMatch) ...[
             const SizedBox(height: 6),
             for (final m in matches)

@@ -4,6 +4,7 @@ import '../../data/food_catalog.dart';
 import '../../models/food_item.dart';
 import '../../models/macro_nutrients.dart';
 import '../../models/meal_request.dart';
+import '../../services/offer_pricing_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/macro_summary_card.dart';
@@ -70,6 +71,7 @@ class _AcceptRequestSheet extends StatefulWidget {
 
 class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
   final _formKey = GlobalKey<FormState>();
+  late final OfferPriceEstimate _estimate;
   late final TextEditingController _priceController;
   late final TextEditingController _prepMinsController;
   final TextEditingController _noteController = TextEditingController();
@@ -77,8 +79,9 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
   @override
   void initState() {
     super.initState();
-    final suggestedPrice = (widget.request.mealCount * 55.00).toStringAsFixed(2);
-    final suggestedMins = (35 + widget.request.mealCount * 8).toString();
+    _estimate = OfferPricingService.estimateRequest(widget.request);
+    final suggestedPrice = _estimate.suggestedTotal.toStringAsFixed(2);
+    final suggestedMins = (25 + widget.request.mealCount * 6).toString();
     _priceController = TextEditingController(text: suggestedPrice);
     _prepMinsController = TextEditingController(text: suggestedMins);
   }
@@ -152,7 +155,7 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
                           ),
                         ),
                         Text(
-                          '${widget.request.mealCount} boxes • ${AppFormatters.shortDate(widget.request.deliveryDate)}',
+                          '${widget.request.distinctMealCount} meal${widget.request.distinctMealCount == 1 ? '' : 's'} • ${widget.request.mealCount} box${widget.request.mealCount == 1 ? '' : 'es'} (${widget.request.totalBatchWeightGrams.round()}g) • ${AppFormatters.shortDate(widget.request.deliveryDate)}',
                           style: const TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textSecondary,
@@ -163,7 +166,28 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.acceptedBg.withAlpha(140),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.accepted.withAlpha(80)),
+                ),
+                child: Text(
+                  'Matched to request (${widget.request.mealCount} box${widget.request.mealCount == 1 ? '' : 'es'}, ${widget.request.totalBatchWeightGrams.round()}g): '
+                  'Fair UAE estimate ${AppFormatters.currency(_estimate.minFairTotal)} – ${AppFormatters.currency(_estimate.maxFairTotal)} '
+                  '(~${AppFormatters.currency(_estimate.averagePerBox)}/box).',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accepted,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
@@ -179,6 +203,9 @@ class _AcceptRequestSheetState extends State<_AcceptRequestSheet> {
                         final parsed = double.tryParse((v ?? '').trim());
                         if (parsed == null || parsed <= 0) {
                           return 'Enter valid price';
+                        }
+                        if (_estimate.isExcessive(parsed)) {
+                          return 'Max ${AppFormatters.currency(_estimate.maxAllowedTotal)} for this order';
                         }
                         return null;
                       },
@@ -272,11 +299,12 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
     _proposedMeals = widget.request.meals
         .map((m) => m.copyWith(items: List<FoodItem>.from(m.items)))
         .toList();
+    final estimate = OfferPricingService.estimateMeals(_proposedMeals);
     _priceController = TextEditingController(
-      text: (widget.request.mealCount * 50.00).toStringAsFixed(2),
+      text: estimate.suggestedTotal.toStringAsFixed(2),
     );
     _prepMinsController = TextEditingController(
-      text: (35 + widget.request.mealCount * 7).toString(),
+      text: (25 + widget.request.mealCount * 6).toString(),
     );
   }
 
@@ -307,6 +335,8 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
       updatedItems[itemIndex] =
           item.withPortionGrams((item.portionGrams + delta).clamp(10, 600));
       _proposedMeals[mealIndex] = meal.copyWith(items: updatedItems);
+      final updatedEstimate = OfferPricingService.estimateMeals(_proposedMeals);
+      _priceController.text = updatedEstimate.suggestedTotal.toStringAsFixed(2);
     });
   }
 
@@ -424,6 +454,29 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
                 const SizedBox(height: 6),
               ],
               const SizedBox(height: 8),
+              Builder(
+                builder: (_) {
+                  final est = OfferPricingService.estimateMeals(_proposedMeals);
+                  return Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppColors.acceptedBg.withAlpha(130),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Matched to proposed portions (${est.totalBoxes} box${est.totalBoxes == 1 ? '' : 'es'}, ${est.totalGrams.round()}g): '
+                      'Est. ${AppFormatters.currency(est.minFairTotal)} – ${AppFormatters.currency(est.maxFairTotal)}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accepted,
+                      ),
+                    ),
+                  );
+                },
+              ),
               Row(
                 children: [
                   Expanded(
@@ -437,9 +490,15 @@ class _CounterOfferSheetState extends State<_CounterOfferSheet> {
                       ),
                       validator: (v) {
                         final parsed = double.tryParse((v ?? '').trim());
-                        return (parsed == null || parsed <= 0)
-                            ? 'Invalid'
-                            : null;
+                        if (parsed == null || parsed <= 0) {
+                          return 'Invalid';
+                        }
+                        final est =
+                            OfferPricingService.estimateMeals(_proposedMeals);
+                        if (est.isExcessive(parsed)) {
+                          return 'Max ${AppFormatters.currency(est.maxAllowedTotal)}';
+                        }
+                        return null;
                       },
                     ),
                   ),

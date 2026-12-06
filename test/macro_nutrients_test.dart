@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_prep/data/food_catalog.dart';
+import 'package:macro_prep/models/custom_meal.dart';
 import 'package:macro_prep/models/food_item.dart';
 import 'package:macro_prep/models/macro_nutrients.dart';
 import 'package:macro_prep/services/ingredient_master_service.dart';
 import 'package:macro_prep/services/macro_solver.dart';
+import 'package:macro_prep/services/offer_pricing_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -115,6 +117,59 @@ void main() {
           condimentPlacement: CondimentPlacement.withinMeal,
         );
         expect(asMixedIn.condimentPlacement, CondimentPlacement.withinMeal);
+      },
+    );
+
+    test(
+      'OfferPricingService prices 50g chicken + rice + veg in 1 box realistically in AED and flags AED 225 as excessive',
+      () {
+        const oneBoxMeal = CustomMeal(
+          id: 'm_small',
+          name: 'Light Lunch Box',
+          quantity: 1,
+          items: [
+            FoodItem(
+              id: 'i1',
+              name: 'Grilled Chicken Breast',
+              portionGrams: 50,
+              category: FoodCategory.protein,
+              macros: MacroNutrients(
+                proteinGrams: 15.5,
+                carbsGrams: 0,
+                fatGrams: 1.8,
+              ),
+            ),
+            FoodItem(
+              id: 'i2',
+              name: 'Steamed Jasmine Rice',
+              portionGrams: 100,
+              category: FoodCategory.carbohydrate,
+              macros: MacroNutrients(
+                proteinGrams: 2.7,
+                carbsGrams: 28.2,
+                fatGrams: 0.3,
+              ),
+            ),
+            FoodItem(
+              id: 'i3',
+              name: 'Steamed Broccoli',
+              portionGrams: 80,
+              category: FoodCategory.vegetable,
+              macros: MacroNutrients(
+                proteinGrams: 2.2,
+                carbsGrams: 5.6,
+                fatGrams: 0.3,
+              ),
+            ),
+          ],
+        );
+
+        final estimate = OfferPricingService.estimateMeals(const [oneBoxMeal]);
+        expect(estimate.totalBoxes, 1);
+        expect(estimate.suggestedTotal, inInclusiveRange(15.0, 22.0));
+        expect(estimate.maxFairTotal, lessThan(30.0));
+        expect(estimate.isExcessive(225.0), isTrue);
+        expect(estimate.isWithinFairRange(estimate.suggestedTotal), isTrue);
       },
     );
   });

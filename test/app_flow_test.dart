@@ -238,13 +238,13 @@ void main() {
         'Lunch & Dinner Split Prep',
       );
 
-      await tester.tap(find.text('Submit 2 Meals (6 Boxes)'));
+      await tester.tap(find.text('Submit 2 Meals (2 Boxes)'));
       await tester.pumpAndSettle();
 
       expect(store.requests.length, 1);
       final req = store.requests.first;
       expect(req.distinctMealCount, 2);
-      expect(req.mealCount, 6);
+      expect(req.mealCount, 2);
       expect(
         req.meals[0].items.map((e) => e.name),
         ['Grilled Chicken Breast', 'Tomato Ketchup'],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/meal_request.dart';
+import '../../services/offer_pricing_service.dart';
 import '../../state/meal_prep_store.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -289,6 +290,7 @@ class CustomerRequestDetailScreen extends StatelessWidget {
             const SizedBox(height: 10),
             for (final offer in request.activeQuotes) ...[
               _KitchenOfferCard(
+                request: request,
                 offer: offer,
                 onAccept: () =>
                     _acceptOfferWithCheckout(context, request, offer),
@@ -505,8 +507,13 @@ class CustomerRequestDetailScreen extends StatelessWidget {
 }
 
 class _KitchenOfferCard extends StatelessWidget {
-  const _KitchenOfferCard({required this.offer, required this.onAccept});
+  const _KitchenOfferCard({
+    required this.request,
+    required this.offer,
+    required this.onAccept,
+  });
 
+  final MealRequest request;
   final KitchenOffer offer;
   final VoidCallback onAccept;
 
@@ -514,6 +521,20 @@ class _KitchenOfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCounter = offer.type == KitchenOfferType.counterOffer;
     final accent = isCounter ? AppColors.secondary : AppColors.primary;
+    final coveredMeals = (isCounter &&
+            offer.proposedMeals != null &&
+            offer.proposedMeals!.isNotEmpty)
+        ? offer.proposedMeals!
+        : request.meals;
+    final estimate = OfferPricingService.estimateMeals(coveredMeals);
+    final quoted = offer.quotedPrice ?? 0;
+    final perBox = request.mealCount > 0 ? quoted / request.mealCount : quoted;
+    final isFairPrice = quoted <= estimate.maxFairTotal;
+    final itemPreview = coveredMeals
+        .expand((m) => m.items)
+        .take(4)
+        .map((i) => '${i.portionGrams.round()}g ${i.name}')
+        .join(', ');
 
     return SurfaceCard(
       borderColor: accent.withAlpha(110),
@@ -554,27 +575,78 @@ class _KitchenOfferCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  offer.kitchenName,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      offer.kitchenName,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'For ${request.distinctMealCount} meal${request.distinctMealCount == 1 ? '' : 's'} • ${request.mealCount} box${request.mealCount == 1 ? '' : 'es'} (${estimate.totalGrams.round()}g)',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                AppFormatters.currency(offer.quotedPrice ?? 0),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.primary,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    AppFormatters.currency(quoted),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  Text(
+                    '${AppFormatters.currency(perBox)} / box',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color:
+                          isFairPrice ? AppColors.accepted : AppColors.pending,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+          if (itemPreview.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.canvas,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                '${isCounter ? 'Proposed' : 'Matched items'}: $itemPreview',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
           if (offer.kitchenNote.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
